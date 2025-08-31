@@ -1,6 +1,6 @@
 use std::{
     fs,
-    io::{BufRead, BufReader},
+    io::{self, BufRead, BufReader},
     path::{Path, PathBuf},
 };
 use log::*;
@@ -153,4 +153,61 @@ fn process_json_line(line: &str) -> Result<CsvRecord, Box<dyn std::error::Error>
         topic: mqtt_msg.topic,
         msg: decoded_msg,
     })
+}
+
+
+/// 単一のJSONファイルをCSVに変換しstdout に出力
+pub fn convert_json_file_to_stdout(
+    json_file: &Path) -> Result<(), Box<dyn std::error::Error>> {
+
+    // JSONファイルを読み込んでCSVに変換
+    let input_file = fs::File::open(json_file)?;
+    let reader = BufReader::new(input_file);
+    
+    let std_out = io::stdout();
+    let mut csv_writer = csv::WriterBuilder::new()
+        .quote(b'\'')  // シングルクォートを使用
+        .from_writer(std_out);
+    
+    let mut record_count = 0;
+    let mut error_count = 0;
+    
+    for line in reader.lines() {
+        match line {
+            Ok(line_content) => {
+                if line_content.trim().is_empty() {
+                    continue;
+                }
+                
+                match process_json_line(&line_content) {
+                    Ok(csv_record) => {
+                        if let Err(e) = csv_writer.serialize(&csv_record) {
+                            error!("Failed to write CSV record: {:?}", e);
+                            error_count += 1;
+                        } else {
+                            record_count += 1;
+                        }
+                    }
+                    Err(e) => {
+                        warn!("Failed to process line in {:?}: {:?}", json_file, e);
+                        error_count += 1;
+                    }
+                }
+            }
+            Err(e) => {
+                error!("Failed to read line from {:?}: {:?}", json_file, e);
+                error_count += 1;
+            }
+        }
+    }
+    
+    csv_writer.flush()?;
+    
+    if error_count > 0 {
+        warn!("Converted {} records with {} errors from {:?}", record_count, error_count, json_file);
+    } else {
+        info!("Successfully converted {} records from {:?}", record_count, json_file);
+    }
+    
+    Ok(())
 }

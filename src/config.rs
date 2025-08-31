@@ -42,6 +42,10 @@ pub enum Mode {
     // Convert JSON logs to CSV format
     #[structopt(name = "convert")]
     Convert(ConvertOptions),
+
+    // Cat JSON logs to CSV for stdout
+    #[structopt(name = "cat")]
+    Cat(CatOptions),
 }
 
 #[derive(Debug, StructOpt)]
@@ -113,4 +117,11 @@ pub struct ConvertOptions {
     /// The output directory for CSV files
     #[structopt(short, long, parse(from_os_str))]
     pub output: PathBuf,
+}
+
+#[derive(Debug, StructOpt)]
+pub struct CatOptions {
+    /// The input path of JSON files
+    #[structopt(short, long, parse(from_os_str))]
+    pub files: Vec<PathBuf>,   
 }

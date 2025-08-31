@@ -304,5 +304,21 @@ fn main() {
                 }
             }
         }
+
+        Mode::Cat(cat) => {
+            info!("Starting cat conversion from {:?} ", cat.files);
+
+            for f in cat.files {
+                match convert_json_file_to_stdout(&f) {
+                    Ok(()) => {
+                     //   info!("Conversion completed successfully");
+                    }
+                    Err(e) => {
+                        error!("Conversion failed: {:?}", e);
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
     }
 }
